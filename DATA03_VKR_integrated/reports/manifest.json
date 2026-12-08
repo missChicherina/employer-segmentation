@@ -1,0 +1,123 @@
+{
+  "basis": "2024 FNS anchor distributions and individual 2024 headcounts; pseudonymized generated identities",
+  "cohort_2024_segments": {
+    "S1": 350,
+    "S2": 400,
+    "S3": 250
+  },
+  "cohort_size": 1000,
+  "crm_outcome_import_mode": "is_demo=true; tests and training from this package only in isolated verification path",
+  "crm_statistics": {
+    "B2B": {
+      "2026-09": 170,
+      "2026-10": 170,
+      "2026-11": 160,
+      "CONTACTED": 39,
+      "LOST": 238,
+      "WON": 223,
+      "rows": 500
+    },
+    "PAYROLL": {
+      "2026-09": 170,
+      "2026-10": 170,
+      "2026-11": 160,
+      "CONTACTED": 39,
+      "LOST": 217,
+      "WON": 244,
+      "rows": 500
+    }
+  },
+  "dataset_code": "DATA03",
+  "generator_version": "1.0",
+  "headcount_bands_by_year": {
+    "2023": {
+      "MISSING_DATA": 6,
+      "NO_EMPLOYEES": 6,
+      "S1": 374,
+      "S2": 373,
+      "S3": 241
+    },
+    "2024": {
+      "S1": 350,
+      "S2": 400,
+      "S3": 250
+    },
+    "2025": {
+      "MISSING_DATA": 6,
+      "NO_EMPLOYEES": 6,
+      "S1": 376,
+      "S2": 366,
+      "S3": 246
+    }
+  },
+  "input_sources": [
+    {
+      "rows": 1000,
+      "sha256": "7c2051d8bfa6419c0acf766f4d87c7eafb3bd64a85aeb001973f2d0d889fcb2b",
+      "zip_member_index": 0,
+      "zip_member_name": "anchor_employers.csv"
+    },
+    {
+      "rows": 1000,
+      "sha256": "352173883dc3ce1d32b6b64907b727428704a464a5fd76d425db28ed479b7721",
+      "zip_member_index": 1,
+      "zip_member_name": "anchor_employers.csv"
+    }
+  ],
+  "origin_details": "Only employee_count in reporting year 2024, region_code, okved_code and SME category were sampled from the two supplied FNS anchor files. INNs and names are generated. 2023 and 2025 values, registration dates, income and all CRM outcomes are simulated. This package is not evidence of actual bank contacts or FNS publications in those years.",
+  "preplanned_near_threshold_adjustments": {
+    "2023_S1_to_S2": 18,
+    "2023_S2_to_S1": 22,
+    "2023_S2_to_S3": 18,
+    "2023_S3_to_S2": 18,
+    "2025_S1_to_S2": 18,
+    "2025_S2_to_S1": 22,
+    "2025_S2_to_S3": 18,
+    "2025_S3_to_S2": 18
+  },
+  "requirements": {
+    "crm_import_limit_rows": 1000,
+    "employer_import_limit_rows": 5000,
+    "enrichment_import_limit_rows": 5000
+  },
+  "seed": 20261207,
+  "source_enrichment_dates": {
+    "2024": "2025-07-15",
+    "2025": "2026-07-15"
+  },
+  "source_input_sha256": "438fae5d47d634f55f621df844b6b8e05843cf191c45a668bdf1c43134f56431",
+  "source_snapshots_for_testing": {
+    "2023": "2024-08-10",
+    "2024": "2025-08-10",
+    "2025": "2026-08-10"
+  },
+  "transitions": {
+    "2023_2024": {
+      "MISSING_DATA_to_S1": 3,
+      "MISSING_DATA_to_S2": 3,
+      "NO_EMPLOYEES_to_S2": 1,
+      "NO_EMPLOYEES_to_S3": 5,
+      "S1_to_S1": 328,
+      "S1_to_S2": 46,
+      "S2_to_S1": 19,
+      "S2_to_S2": 329,
+      "S2_to_S3": 25,
+      "S3_to_S2": 21,
+      "S3_to_S3": 220
+    },
+    "2024_2025": {
+      "S1_to_MISSING_DATA": 2,
+      "S1_to_NO_EMPLOYEES": 2,
+      "S1_to_S1": 328,
+      "S1_to_S2": 18,
+      "S2_to_MISSING_DATA": 4,
+      "S2_to_NO_EMPLOYEES": 3,
+      "S2_to_S1": 48,
+      "S2_to_S2": 323,
+      "S2_to_S3": 22,
+      "S3_to_NO_EMPLOYEES": 1,
+      "S3_to_S2": 25,
+      "S3_to_S3": 224
+    }
+  }
+}

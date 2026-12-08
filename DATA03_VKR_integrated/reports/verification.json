@@ -1,0 +1,75 @@
+{
+  "cohort": 1000,
+  "per_year": {
+    "2023": {
+      "S1": 374,
+      "S3": 241,
+      "S2": 373,
+      "NO_EMPLOYEES": 6,
+      "MISSING_DATA": 6
+    },
+    "2024": {
+      "S1": 350,
+      "S3": 250,
+      "S2": 400
+    },
+    "2025": {
+      "S1": 376,
+      "S3": 246,
+      "S2": 366,
+      "MISSING_DATA": 6,
+      "NO_EMPLOYEES": 6
+    }
+  },
+  "transitions": {
+    "2023_2024": {
+      "MISSING_DATA_to_S1": 3,
+      "MISSING_DATA_to_S2": 3,
+      "NO_EMPLOYEES_to_S2": 1,
+      "NO_EMPLOYEES_to_S3": 5,
+      "S1_to_S1": 328,
+      "S1_to_S2": 46,
+      "S2_to_S1": 19,
+      "S2_to_S2": 329,
+      "S2_to_S3": 25,
+      "S3_to_S2": 21,
+      "S3_to_S3": 220
+    },
+    "2024_2025": {
+      "S1_to_MISSING_DATA": 2,
+      "S1_to_NO_EMPLOYEES": 2,
+      "S1_to_S1": 328,
+      "S1_to_S2": 18,
+      "S2_to_MISSING_DATA": 4,
+      "S2_to_NO_EMPLOYEES": 3,
+      "S2_to_S1": 48,
+      "S2_to_S2": 323,
+      "S2_to_S3": 22,
+      "S3_to_NO_EMPLOYEES": 1,
+      "S3_to_S2": 25,
+      "S3_to_S3": 224
+    }
+  },
+  "crm": {
+    "B2B": {
+      "rows": 500,
+      "train": 313,
+      "test": 148,
+      "status_counts": {
+        "CONTACTED": 39,
+        "WON": 223,
+        "LOST": 238
+      }
+    },
+    "PAYROLL": {
+      "rows": 500,
+      "train": 313,
+      "test": 148,
+      "status_counts": {
+        "CONTACTED": 39,
+        "WON": 244,
+        "LOST": 217
+      }
+    }
+  }
+}

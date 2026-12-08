@@ -1,0 +1,1286 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Сегментация работодателей МСП</title>
+
+    <link rel="stylesheet" href="/static/style.css?v=bank-20261208">
+    <link rel="stylesheet" href="/static/history.css">
+    <link rel="stylesheet" href="/static/anomalies.css">
+    <link rel="stylesheet" href="/static/rc3.css?v=3">
+    <script src="/static/rc3-viz.js?v=3" defer></script>
+    <script src="/static/app.js?v=rc3" defer></script>
+<script src="/static/data03.js?v=rc3" defer></script>
+</head>
+
+<body>
+    <div id="auth-v38" hidden style="position:fixed;inset:0;z-index:9999;background:#1e293bcc;display:flex;align-items:center;justify-content:center;padding:20px">
+      <form id="auth-v38-form" style="background:white;color:#1e293b;max-width:420px;width:100%;padding:28px;border-radius:12px;display:grid;gap:12px">
+        <h2 style="margin:0">Вход в систему</h2>
+        <p>Авторизация для работы с данными работодателей</p>
+        <label>Имя пользователя<input id="auth-v38-username" autocomplete="username" required></label>
+        <label>Пароль<input id="auth-v38-password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Войти</button>
+        <p id="auth-v38-status" aria-live="polite"></p>
+      </form>
+    </div>
+    <style>#auth-v38[hidden], #auth-v38-active[hidden] {display:none !important}</style>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon">С</div>
+            <div>
+                <strong>Сегментация работодателей</strong>
+                <small>Информационная система МСП</small>
+            </div>
+        </div>
+
+        <div id="auth-v38-tools" hidden><span id="auth-v38-active" hidden></span> <button id="auth-v38-logout" type="button" aria-label="Выйти из системы">Выход</button></div>
+        <span class="version">Версия 1.0 · RC3</span>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-caption">НАВИГАЦИЯ</div>
+            <details class="nav-group" open>
+                <summary>01 · Подготовка данных</summary>
+                <button class="nav-button active" data-page="upload">Загрузки ФНС и файлов</button>
+                <button class="nav-button" data-page="employers">Работодатели</button>
+                <button class="nav-button" data-page="data-quality">Качество данных</button>
+                <button class="nav-button" data-page="history-audit">Источники и история</button>
+            </details>
+            <details class="nav-group">
+                <summary>02 · Сегментация</summary>
+                <button class="nav-button" data-page="analysis">Запуск анализа</button>
+                <button class="nav-button" data-page="results">Результаты</button>
+                <button class="nav-button" data-page="analytics">Аналитика</button>
+                <button class="nav-button" data-page="profiles">Профили групп</button>
+                <button class="nav-button" data-page="cluster-showcase">Карта кластеров</button>
+                <button class="nav-button" data-page="clustering-comparison">Сравнение методов</button>
+            </details>
+            <details class="nav-group">
+                <summary>03 · Интеллектуальный анализ</summary>
+                <button class="nav-button" data-page="ml-showcase">Модели и прогноз</button>
+                <button class="nav-button" data-page="anomalies">Нетипичные организации</button>
+                <button class="nav-button" data-page="quality-monitor">Мониторинг ML</button>
+            </details>
+            <details class="nav-group">
+                <summary>04 · Практическая работа</summary>
+                <button class="nav-button" data-page="selections">Рабочие подборки</button>
+                <button class="nav-button" data-page="b2b">B2B-отбор</button>
+                <button class="nav-button" data-page="payroll">Зарплатные проекты</button>
+                <button class="nav-button" data-page="comparison">Сравнение подборок</button>
+            </details>
+            <div class="sidebar-footer">
+                ВКР
+                <small>Система сегментации работодателей МСП</small>
+            </div>
+        </aside>
+
+        <main class="content">
+            <nav class="workflow-strip" aria-label="Основной путь работы">
+                <span class="workflow-title">Рабочий путь</span>
+                <button type="button" class="workflow-link current" data-target="upload">1. Данные</button>
+                <span class="workflow-separator" aria-hidden="true">›</span>
+                <button type="button" class="workflow-link" data-target="analysis">2. Сегментация</button>
+                <span class="workflow-separator" aria-hidden="true">›</span>
+                <button type="button" class="workflow-link" data-target="ml-showcase">3. Интеллектуальный анализ</button>
+                <span class="workflow-separator" aria-hidden="true">›</span>
+                <button type="button" class="workflow-link" data-target="selections">4. Подборки</button>
+            </nav>
+            <div id="message" class="message" hidden></div>
+
+            <!-- Раздел 1. Загрузка -->
+            <section id="page-upload" class="page active">
+                <div class="page-heading">
+                    <h1>Загрузка данных</h1>
+                    <p>
+                        Добавление сведений о работодателях
+                        в базу данных PostgreSQL.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <h2>Новая загрузка</h2>
+
+                    <form id="upload-form">
+                        <div class="form-grid">
+                            <label>
+                                Файл работодателей
+                                <input
+                                    id="upload-file"
+                                    type="file"
+                                    accept=".csv,.xlsx"
+                                    required
+                                >
+                                <span class="hint">
+                                    Поддерживаются CSV и XLSX,
+                                    размер до 5 МБ.
+                                </span>
+                            </label>
+
+                            <label>
+                                Дата информационного среза
+                                <input
+                                    id="snapshot-date"
+                                    type="date"
+                                    required
+                                >
+                            </label>
+                        </div>
+
+                        <button class="primary-button"
+                                id="upload-button"
+                                type="submit">
+                            Загрузить файл
+                        </button>
+                    </form>
+
+                    <div id="upload-result"
+                         class="result-note"
+                         hidden></div>
+                </div>
+
+                <div class="card" id="fns-auto-section">
+                    <h2>Автоматическое получение данных ФНС</h2>
+                    <p class="muted">Официальный Единый реестр субъектов МСП. Сначала проверь публикацию, затем явно подтверди импорт ограниченной выборки юридических лиц. Полный федеральный архив не загружается в базу целиком. Выборка не репрезентативна.</p>
+                    <button type="button" id="fns-check" class="secondary-button">Проверить публикацию ФНС</button>
+                    <div id="fns-source-info" class="result-note" hidden></div>
+                    <div class="form-grid" style="margin-top:14px">
+                        <label>Размер импортируемой выборки
+                            <select id="fns-import-limit">
+                                <option value="250">250 организаций</option>
+                                <option value="500" selected>500 организаций</option>
+                                <option value="1000">1000 организаций</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="button" id="fns-import" class="primary-button" disabled>Загрузить выборку из ФНС</button>
+                    <p id="fns-auto-status" class="muted" role="status"></p>
+                    <p class="muted">Численность отражает отчетный год по правилам публикации ФНС. Сведения ИП в текущую таблицу работодателей не импортируются. Для ZIP с HTTP Range требуется библиотека remotezip.</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-heading">
+                        <h2>История загрузок</h2>
+                        <button class="secondary-button"
+                                id="refresh-batches">
+                            Обновить
+                        </button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Файл</th>
+                                    <th>Дата среза</th>
+                                    <th>Организаций</th>
+                                    <th>Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batches-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Раздел 2. Работодатели -->
+            <section id="page-employers" class="page">
+                <div class="page-heading">
+                    <h1>Работодатели</h1>
+                    <p>
+                        Просмотр организаций выбранной загрузки.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="toolbar">
+                        <label>
+                            Загрузка
+                            <select id="employers-batch"></select>
+                        </label>
+
+                        <label>
+                            Поиск по ИНН или названию
+                            <input
+                                id="employers-search"
+                                type="search"
+                                placeholder="Введите запрос"
+                            >
+                        </label>
+                    </div>
+
+                    <label class="rc3-source"><input type="checkbox" id="employers-show-archived"> Показать архивные рабочие карточки</label>
+                    <p class="muted" id="employers-total">
+                        Выберите загрузку.
+                    </p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ИНН</th>
+                                    <th>Название</th>
+                                    <th>Категория МСП</th>
+                                    <th>Численность</th>
+                                    <th>Год</th>
+                                    <th>Регион</th>
+                                    <th>ОКВЭД</th>
+                                    <th>Карточка</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employers-table"></tbody>
+                        </table>
+                    </div>
+                    <dialog id="employer-card" class="employer-dialog" aria-labelledby="employer-card-title">
+                        <h2 id="employer-card-title">Карточка работодателя</h2>
+                        <p class="muted" id="employer-card-context"></p>
+                        <div class="table-wrap">
+                            <table><tbody id="employer-card-fields"></tbody></table>
+                        </div>
+                        <div id="rc3-card-editor"></div>
+                        <button type="button" class="secondary-button"
+                                id="employer-card-close">Закрыть карточку</button>
+                    </dialog>
+                </div>
+            </section>
+
+            <!-- Раздел 3. Анализ -->
+            <section id="page-analysis" class="page">
+                <div class="page-heading">
+                    <h1>Запуск анализа</h1>
+                    <p>
+                        Выбор информационного среза
+                        и метода группировки.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <label>
+                        Набор работодателей
+                        <select id="analysis-batch"></select>
+                    </label>
+
+                    <div class="method-grid">
+                        <div class="method-card">
+                            <h2>Сегментация по правилам</h2>
+                            <p>
+                                S1, S2 и S3 по численности
+                                работников. Для каждого решения
+                                сохраняется объяснение.
+                            </p>
+                            <button class="primary-button"
+                                    id="run-rules">
+                                Запустить сегментацию
+                            </button>
+                        </div>
+
+                        <div class="method-card">
+                            <h2>Кластеризация K-means</h2>
+                            <p>
+                                Три кластера по положительной численности
+                                работников. Дата регистрации не требуется.
+                                Значения 0 и пропуски в обучение не входят.
+                            </p>
+                            <button class="primary-button"
+                                    id="run-kmeans">
+                                Запустить K-means
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card" id="ml-experiment-panel" style="margin-top: 1.25rem;">
+                        <h2>Эксперимент K-means с отложенной выборкой</h2>
+                        <p>Обучение на 80% организаций, проверка на 20%. Преобразования и центры обучаются только по обучающей части. Сравниваются k от 2 до 6.</p>
+                        <button class="primary-button" id="run-ml-experiment" type="button">Обучить и проверить модель</button>
+                        <p id="ml-experiment-status" class="muted"></p>
+                        <div id="ml-experiment-output" hidden>
+                            <h3>Показатели на обучении и тесте</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Набор</th><th>Организаций</th><th>Силуэт</th><th>Инерция на наблюдение</th></tr></thead><tbody id="ml-experiment-metrics"></tbody></table></div>
+                            <h3>Сравнение числа кластеров</h3>
+                            <div class="table-wrap"><table><thead><tr><th>k</th><th>Силуэт, обучение</th><th>Силуэт, тест</th><th>Инерция, обучение</th><th>Инерция, тест</th></tr></thead><tbody id="ml-experiment-candidates"></tbody></table></div>
+                            <h3>Применение сохраненной модели</h3>
+                            <label>Численность новых работодателей через запятую
+                                <input id="ml-predict-counts" type="text" value="2, 7, 30" />
+                            </label>
+                            <button class="secondary-button" id="ml-predict" type="button">Определить кластеры без обучения</button>
+                            <p id="ml-predict-result"></p>
+                            <label>Целевая загрузка ФНС
+                                <select id="ml-target-batch"></select>
+                            </label>
+                            <button class="secondary-button" id="ml-predict-batch" type="button">Применить модель к другой загрузке</button>
+                            <p id="ml-target-result"></p>
+                        </div>
+                    </div>
+
+                    <div class="card" id="headcount-stability-panel" style="margin-top: 1.25rem;">
+                        <h2>Устойчивость прогнозных моделей</h2>
+                        <p class="muted">Пять повторных стратифицированных разделений 80/20. Три заранее зафиксированных модели сравниваются на одинаковых наблюдениях каждого разделения. Это исследование устойчивости, не независимая проверка на новом срезе.</p>
+                        <button class="primary-button" id="run-headcount-stability" type="button">Проверить устойчивость моделей</button>
+                        <p id="headcount-stability-status" class="muted"></p>
+                        <div id="headcount-stability-output" hidden>
+                            <h3>Сводная оценка по пяти разделениям</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Модель</th><th>Macro F1, среднее</th><th>Станд. отклонение</th><th>Macro F1, минимум</th><th>Macro F1, максимум</th><th>Balanced accuracy</th><th>Recall S2</th><th>Recall S3</th><th>Есть S2 / 5</th><th>Есть S3 / 5</th></tr></thead><tbody id="headcount-stability-summary"></tbody></table></div>
+                            <h3>Результаты по разделениям</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Seed</th><th>Модель</th><th>Обучение</th><th>Тест</th><th>Macro F1, обучение</th><th>Macro F1, тест</th><th>Recall S2</th><th>Recall S3</th></tr></thead><tbody id="headcount-stability-splits"></tbody></table></div>
+                            <p id="headcount-stability-note" class="muted"></p>
+                        </div>
+                    </div>
+                    <div class="card" id="headcount-prediction-panel" style="margin-top: 1.25rem;">
+                        <h2>Прогнозирование диапазона численности</h2>
+                        <p>Обучение по региону, ОКВЭД и названию организации. Дополнительно сравниваются веса классов, регуляризация и уменьшение большинства только в обучающих частях. Цель S1, S2, S3 вычисляется только для записей с известной положительной численностью.</p>
+                        <button class="primary-button" id="run-headcount-prediction" type="button">Обучить и оценить классификаторы</button>
+                        <p id="headcount-prediction-status" class="muted"></p>
+                        <div id="headcount-prediction-output" hidden>
+                            <h3>Выбор модели по кросс-валидации обучения</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Алгоритм</th><th>Macro F1, CV</th><th>Стандартное отклонение</th><th>Recall S2, CV</th><th>Recall S3, CV</th></tr></thead><tbody id="headcount-cv-rows"></tbody></table></div>
+                            <h3>Итоговая оценка на отложенных организациях</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Модель</th><th>Macro F1</th><th>Balanced accuracy</th><th>Accuracy</th></tr></thead><tbody id="headcount-test-rows"></tbody></table></div>
+                            <p id="headcount-quality-note" class="muted"></p>
+                            <h3>Полнота распознавания групп (Recall)</h3>
+                            <div class="table-wrap"><table><thead><tr><th>Класс</th><th>Новая модель</th><th>Random Forest (№ 12)</th><th>Фактически в тесте</th></tr></thead><tbody id="headcount-recall-rows"></tbody></table></div>
+                            <h3>Матрица ошибок выбранной модели</h3>
+                            <p>Строки отражают фактический класс, столбцы предсказанный.</p>
+                            <div class="table-wrap"><table><thead><tr><th>Факт / прогноз</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody id="headcount-confusion-rows"></tbody></table></div>
+                            <h3>Применение сохраненной модели</h3>
+                            <label>Регион <input id="headcount-predict-region" type="text" value="02" maxlength="10" /></label>
+                            <label>ОКВЭД <input id="headcount-predict-okved" type="text" value="56.10" maxlength="20" /></label>
+                            <label>Название организации <input id="headcount-predict-name" type="text" value="" maxlength="500" placeholder="Для модели с текстовыми признаками" /></label>
+                            <button class="secondary-button" id="headcount-predict" type="button">Предсказать диапазон</button>
+                            <p id="headcount-predict-result" class="muted"></p>
+                        </div>
+                        <p class="muted">Результаты носят исследовательский характер. Прогноз не заменяет сведения ФНС и не означает вероятность сделки.</p>
+                    </div>
+
+                    <div id="analysis-result"
+                         class="result-note"
+                         hidden></div>
+                </div>
+            </section>
+
+            <!-- Раздел 4. Результаты -->
+            <section id="page-results" class="page">
+                <div class="page-heading">
+                    <h1>Результаты анализа</h1>
+                    <p>
+                        История расчетов, распределение
+                        организаций и детальные результаты.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="toolbar">
+                        <label>
+                            Загрузка
+                            <select id="results-batch"></select>
+                        </label>
+
+                        <label>
+                            Расчет
+                            <select id="results-run"></select>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="results-content" hidden>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span>Метод</span>
+                            <strong id="stat-method">—</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <span>Обработано</span>
+                            <strong id="stat-total">0</strong>
+                        </div>
+
+                        <div class="stat-card">
+                            <span>Дата среза</span>
+                            <strong id="stat-date">—</strong>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Распределение организаций</h2>
+                        <div id="results-chart"
+                             class="chart"></div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Детальные результаты</h2>
+                        <p class="muted" id="results-summary"></p>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead id="results-head"></thead>
+                                <tbody id="results-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="results-empty"
+                     class="card empty-state">
+                    Для просмотра результатов выберите расчет.
+                </div>
+            </section>
+            <!-- Раздел 5. Аналитика сохраненного расчета -->
+            <section id="page-analytics" class="page">
+                <div class="page-heading">
+                    <h1>Аналитика работодателей</h1>
+                    <p>Показатели выбранного расчета по данным PostgreSQL.</p>
+                </div>
+                <div class="card">
+                    <div class="toolbar">
+                        <label>Загрузка
+                            <select id="analytics-batch"></select>
+                        </label>
+                        <label>Расчет по правилам
+                            <select id="analytics-run"></select>
+                        </label>
+                    </div>
+                    <div class="toolbar">
+                        <label>Сегмент
+                            <select id="analytics-segment"><option value="">Все сегменты</option></select>
+                        </label>
+                        <label>Код региона
+                            <select id="analytics-region"><option value="">Все регионы</option></select>
+                        </label>
+                        <label>Класс ОКВЭД
+                            <select id="analytics-okved"><option value="">Все классы</option></select>
+                        </label>
+                    </div>
+                    <p id="analytics-info" class="muted">Выберите загрузку и расчет.</p>
+                </div>
+                <div id="analytics-content" hidden>
+                    <div class="stats-grid">
+                        <div class="stat-card"><span>Всего в расчете</span><strong id="analytics-total">0</strong></div>
+                        <div class="stat-card"><span>После фильтров</span><strong id="analytics-filtered">0</strong></div>
+                        <div class="stat-card"><span>Средняя численность*</span><strong id="analytics-mean">Нет данных</strong></div>
+                        <div class="stat-card"><span>Медиана*</span><strong id="analytics-median">Нет данных</strong></div>
+                    </div>
+                    <div class="card">
+                        <h2>Распределение по сегментам</h2>
+                        <div id="analytics-segment-chart" class="chart"></div>
+                    </div>
+                    <div class="card">
+                        <h2>Регионы и виды деятельности</h2>
+                        <h3>Коды регионов, первые 10</h3>
+                        <div id="analytics-region-chart" class="chart"></div>
+                        <h3>Классы ОКВЭД, первые 10</h3>
+                        <div id="analytics-okved-chart" class="chart"></div>
+                    </div>
+                    <div class="card">
+                        <h2>Официальные категории МСП</h2>
+                        <div id="analytics-category-chart" class="chart"></div>
+                        <h2>Сопоставление категории ФНС и сегмента</h2>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Категория МСП</th><th>S1</th><th>S2</th><th>S3</th><th>NO_EMPLOYEES</th><th>MISSING_DATA</th></tr></thead>
+                            <tbody id="analytics-matrix"></tbody>
+                        </table></div>
+                    </div>
+                    <div class="card">
+                        <h2>Работодатели по фильтрам</h2>
+                        <div class="toolbar">
+                            <label>Строк на странице
+                                <select id="analytics-page-size">
+                                    <option value="50" selected>50</option>
+                                    <option value="100">100</option>
+                                    <option value="200">200</option>
+                                </select>
+                            </label>
+                            <button type="button" class="secondary-button"
+                                    id="analytics-export" disabled>
+                                Выгрузить все найденные в CSV
+                            </button>
+                        </div>
+                        <div class="card" id="analytics-bulk-box">
+                            <h3>Сохранить найденных работодателей</h3>
+                            <p class="muted">Добавление происходит по фильтрам сегмента, региона и класса ОКВЭД.
+                                Создайте подборку в разделе «Рабочие подборки» для этого же расчета.</p>
+                            <div class="toolbar">
+                                <label>Подборка <select id="analytics-bulk-selection"></select></label>
+                                <button type="button" id="analytics-bulk-preview" class="secondary-button">Проверить состав</button>
+                                <button type="button" id="analytics-bulk-add" class="primary-button" disabled>Добавить найденных</button>
+                            </div>
+                            <p id="analytics-bulk-status" class="muted">Выберите хотя бы один фильтр и нажмите «Проверить состав».</p>
+                        </div>
+                        <p class="muted" id="analytics-list-info"></p>
+                        <div class="toolbar">
+                            <button type="button" class="secondary-button"
+                                    id="analytics-page-prev" disabled>Назад</button>
+                            <span class="muted" id="analytics-page-info">Страница 1 из 1</span>
+                            <button type="button" class="secondary-button"
+                                    id="analytics-page-next" disabled>Вперед</button>
+                        </div>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>ИНН</th><th>Название</th><th>Численность</th><th>Сегмент</th><th>Категория МСП</th><th>Регион</th><th>ОКВЭД</th></tr></thead>
+                            <tbody id="analytics-table"></tbody>
+                        </table></div>
+                        <p class="muted">* Средняя и медиана рассчитаны по организациям с положительной численностью. Статистика относится только к выбранным записям.</p>
+                    </div>
+                </div>
+            </section>
+            <!-- Раздел 6. Профили групп -->
+            <section id="page-profiles" class="page">
+                <div class="page-heading">
+                    <h1>Профили групп работодателей</h1>
+                    <p>Характеристики выбранной загрузки и прикладных сегментов.</p>
+                </div>
+                <div class="card">
+                    <div class="toolbar">
+                        <label>Загрузка <select id="profiles-batch"></select></label>
+                        <label>Расчет по правилам <select id="profiles-run"></select></label>
+                    </div>
+                    <p class="muted" id="profiles-info">Выберите загрузку и расчет.</p>
+                </div>
+                <div id="profiles-content" hidden>
+                    <div class="card">
+                        <h2>Сравнение сегментов</h2>
+                        <p class="muted">Средняя и медиана относятся только к положительной численности. Пустые показатели не заменяются нулями.</p>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Группа</th><th>Организаций</th><th>Доля, %</th><th>Средняя</th><th>Медиана</th><th>Данные о регионе</th><th>Данные об ОКВЭД</th></tr></thead>
+                            <tbody id="profiles-table"></tbody>
+                        </table></div>
+                    </div>
+                    <div class="card">
+                        <h2>Характеристики групп</h2>
+                        <div id="profiles-details"></div>
+                    </div>
+                    <div class="card">
+                        <p class="muted">Результаты описывают выбранную выборку и не содержат оценку вероятности заключения договора. Группы NO_EMPLOYEES и MISSING_DATA учитываются отдельно.</p>
+                    </div>
+                </div>
+            </section>
+            <!-- Раздел 7. Постоянные подборки -->
+            <section id="page-selections" class="page">
+                <div class="page-heading">
+                    <h1>Рабочие подборки работодателей</h1>
+                    <p>Сохранение организаций для аналитики МСП, B2B и зарплатных проектов.
+                       Подборки привязаны к загрузке и расчету RULES.</p>
+                </div>
+                <div class="card">
+                    <h2>Создать подборку</h2>
+                    <form id="selection-create-form">
+                        <div class="toolbar">
+                            <label>Загрузка <select id="selection-batch" required></select></label>
+                            <label>Расчет RULES <select id="selection-run" required></select></label>
+                            <label>Направление
+                                <select id="selection-scenario">
+                                    <option value="ANALYTICS">Аналитика МСП</option>
+                                    <option value="B2B">B2B-продажи</option>
+                                    <option value="PAYROLL">Зарплатные проекты</option>
+                                </select>
+                            </label>
+                            <label>Название <input id="selection-title" maxlength="150"
+                                required placeholder="Например, предприятия региона 52"></label>
+                        </div>
+                        <button type="submit" class="primary-button">Создать подборку</button>
+                    </form>
+                    <p class="muted">Направление определяет назначение списка. Коммерческий рейтинг и вероятность
+                        заключения договора не рассчитываются.</p>
+                </div>
+                <div class="card">
+                    <div class="card-heading">
+                        <h2>Сохраненные подборки</h2>
+                        <button type="button" id="selection-refresh" class="secondary-button">Обновить</button>
+                    </div>
+                    <label>Выберите подборку <select id="selection-current"></select></label>
+                    <p class="muted" id="selection-context">Нет выбранной подборки.</p>
+                    <form id="selection-add-form" class="toolbar">
+                        <label>ИНН организации из выбранного среза
+                            <input id="selection-inn" inputmode="numeric" maxlength="10"
+                                pattern="[0-9]{10}" required placeholder="0229951687">
+                        </label>
+                        <button type="submit" class="primary-button">Добавить по ИНН</button>
+                    </form>
+                    <div class="toolbar">
+                        <button id="selection-export" type="button" class="secondary-button">Скачать подборку CSV</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>ИНН</th><th>Наименование</th><th>Численность</th>
+                                <th>Сегмент</th><th>Категория МСП</th><th>Регион</th><th>ОКВЭД</th>
+                                <th>Действие</th></tr></thead>
+                            <tbody id="selection-items"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <section id="page-b2b" class="page">
+<div class="page-heading">
+                    <h1>B2B-отбор работодателей</h1>
+                    <p>Отбор работодателей по исходным сведениям и отдельный эксперимент оценки исхода обращения.</p>
+                </div>
+<div class="card data03-panel" data-scenario="B2B"><h2>Прогноз исхода B2B</h2><p class="muted">Временная проверка моделей на контрольном наборе DATA-03.</p><label>ИНН для прогноза (необязательно)<input class="data03-inn" inputmode="numeric" maxlength="10" placeholder="9908000019"></label><button class="primary-button data03-run" type="button">Обучить и сравнить модели</button><div class="data03-output" role="status" aria-live="polite"></div></div>
+                <div class="card">
+                    <h2>Критерии целевой группы</h2>
+                    <label>Подборка B2B <select id="b2b-selection"></select></label>
+                    <p class="muted">Создать подборку B2B можно в разделе «Рабочие подборки».</p>
+                    <form id="b2b-form">
+                        <div class="toolbar">
+                            <label>Сегмент <select id="b2b-segment">
+                                <option value="">Все сегменты</option>
+                                <option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option>
+                                <option value="NO_EMPLOYEES">Нет работников</option>
+                                <option value="MISSING_DATA">Нет данных</option>
+                            </select></label>
+                            <label>Категория МСП <select id="b2b-category">
+                                <option value="">Все категории</option>
+                                <option value="MICRO">MICRO</option><option value="SMALL">SMALL</option>
+                                <option value="MEDIUM">MEDIUM</option>
+                            </select></label>
+                            <label>Численность от <input id="b2b-min" type="number" min="1" step="1" placeholder="Без ограничения"></label>
+                            <label>Численность до <input id="b2b-max" type="number" min="1" step="1" placeholder="Без ограничения"></label>
+                            <label>Регион <input id="b2b-region" inputmode="numeric" maxlength="2" placeholder="Например, 52"></label>
+                            <label>Класс ОКВЭД <input id="b2b-okved" inputmode="numeric" maxlength="2" placeholder="Например, 46"></label>
+                        </div>
+                        <div class="toolbar">
+                            <button id="b2b-preview" type="submit" class="secondary-button">Проверить состав</button>
+                            <button id="b2b-save" type="button" class="primary-button" disabled>Добавить в подборку</button>
+                        </div>
+                    </form>
+                    <p id="b2b-status" class="muted">Выберите подборку и хотя бы один критерий отбора.</p>
+                </div>
+                <div class="card">
+                    <h2>Примеры подходящих организаций</h2>
+                    <p class="muted">Отображаются первые 10 организаций по ИНН. Сохранение охватывает все совпадения.</p>
+                    <div class="table-wrap"><table><thead><tr>
+                        <th>ИНН</th><th>Название</th><th>Численность</th><th>Категория</th><th>Регион</th><th>ОКВЭД</th><th>Сегмент</th>
+                    </tr></thead><tbody id="b2b-examples"></tbody></table></div>
+                </div>
+            </section>
+
+            <section id="page-payroll" class="page">
+<div class="page-heading">
+                    <h1>Отбор для зарплатных проектов</h1>
+                    <p>Предварительная оценка масштаба группы работодателей по сведениям ФНС о численности за отчетный год.</p>
+                </div>
+<div class="card data03-panel" data-scenario="PAYROLL"><h2>Прогноз зарплатного подключения</h2><p class="muted">Временная проверка моделей на контрольном наборе DATA-03.</p><label>ИНН для прогноза (необязательно)<input class="data03-inn" inputmode="numeric" maxlength="10" placeholder="9908000019"></label><button class="primary-button data03-run" type="button">Обучить и сравнить модели</button><div class="data03-output" role="status" aria-live="polite"></div></div>
+                <div class="card">
+                    <h2>Критерии отбора</h2>
+                    <label>Подборка «Зарплатные проекты» <select id="payroll-selection"></select></label>
+                    <p class="muted">Создать подборку можно в разделе «Рабочие подборки», выбрав направление «Зарплатные проекты».</p>
+                    <form id="payroll-form">
+                        <div class="toolbar">
+                            <label>Сегмент <select id="payroll-segment">
+                                <option value="">Все сегменты</option>
+                                <option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option>
+                                <option value="NO_EMPLOYEES">Нет работников</option>
+                                <option value="MISSING_DATA">Нет данных</option>
+                            </select></label>
+                            <label>Категория МСП <select id="payroll-category">
+                                <option value="">Все категории</option><option value="MICRO">MICRO</option>
+                                <option value="SMALL">SMALL</option><option value="MEDIUM">MEDIUM</option>
+                            </select></label>
+                            <label>Численность от <input id="payroll-min" type="number" min="1" step="1" placeholder="Без ограничения"></label>
+                            <label>Численность до <input id="payroll-max" type="number" min="1" step="1" placeholder="Без ограничения"></label>
+                            <label>Регион <input id="payroll-region" inputmode="numeric" maxlength="2" placeholder="Например, 52"></label>
+                            <label>Класс ОКВЭД <input id="payroll-okved" inputmode="numeric" maxlength="2" placeholder="Например, 46"></label>
+                        </div>
+                        <div class="toolbar">
+                            <button id="payroll-preview" type="submit" class="secondary-button">Рассчитать показатели</button>
+                            <button id="payroll-save" type="button" class="primary-button" disabled>Добавить в подборку</button>
+                        </div>
+                    </form>
+                    <p id="payroll-status" class="muted">Выберите подборку и хотя бы один критерий.</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span>Подходящих организаций</span><strong id="payroll-matched">—</strong></div>
+                    <div class="stat-card"><span>Суммарная известная численность, чел.</span><strong id="payroll-known">—</strong></div>
+                    <div class="stat-card"><span>С положительной численностью</span><strong id="payroll-positive">—</strong></div>
+                    <div class="stat-card"><span>NO_EMPLOYEES</span><strong id="payroll-zero">—</strong></div>
+                    <div class="stat-card"><span>MISSING_DATA</span><strong id="payroll-missing">—</strong></div>
+                </div>
+                <div class="card">
+                    <p class="muted">Суммарная известная численность рассчитана только по организациям с положительным значением и сегментами S1, S2, S3. Показатель не отражает число клиентов банка и не прогнозирует продажи. Группы без работников и с отсутствующими сведениями учитываются отдельно.</p>
+                    <h2>Примеры подходящих организаций</h2>
+                    <p class="muted">Первые 10 по ИНН. Сохранение охватывает все совпадения.</p>
+                    <div class="table-wrap"><table><thead><tr>
+                        <th>ИНН</th><th>Название</th><th>Численность</th><th>Категория</th><th>Регион</th><th>ОКВЭД</th><th>Сегмент</th>
+                    </tr></thead><tbody id="payroll-examples"></tbody></table></div>
+                </div>
+            </section>
+
+            <section id="page-comparison" class="page">
+                <div class="page-heading">
+                    <h1>Сравнение рабочих подборок</h1>
+                    <p>Сопоставление двух подборок одного информационного среза и расчета RULES.</p>
+                </div>
+                <div class="card">
+                    <h2>Выбор подборок</h2>
+                    <div class="toolbar">
+                        <label>Первая подборка <select id="comparison-first"></select></label>
+                        <label>Вторая подборка <select id="comparison-second"></select></label>
+                        <button type="button" id="comparison-calculate" class="primary-button">Сравнить</button>
+                    </div>
+                    <p class="muted" id="comparison-status">Выберите две разные подборки одной загрузки и расчета.</p>
+                </div>
+                <div id="comparison-output" hidden>
+                    <div class="stats-grid">
+                        <div class="stat-card"><span>Общие работодатели</span><strong id="comparison-common">—</strong></div>
+                        <div class="stat-card"><span>Уникальных в объединении</span><strong id="comparison-union">—</strong></div>
+                        <div class="stat-card"><span>Пересечение, % от объединения</span><strong id="comparison-jaccard">—</strong></div>
+                    </div>
+                    <div class="card">
+                        <h2>Сравнительные показатели</h2>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Показатель</th><th id="comparison-first-title">Первая</th><th id="comparison-second-title">Вторая</th></tr></thead>
+                            <tbody id="comparison-metrics"></tbody>
+                        </table></div>
+                    </div>
+                    <div class="card">
+                        <h2>Состав по сегментам</h2>
+                        <div class="table-wrap"><table><thead>
+                            <tr><th>Группа</th><th>Первая подборка</th><th>Вторая подборка</th></tr>
+                        </thead><tbody id="comparison-segments"></tbody></table></div>
+                        <p class="muted">Сходство списков не отражает вероятность сделки, банковскую привлекательность или качество классификации.</p>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- V18. Read-only clustering visualization -->
+            <section id="page-cluster-showcase" class="page">
+                <div class="page-heading"><h1>Карта кластеров работодателей</h1>
+                    <p>Результаты обучения K-means на положительной численности. Сравнение с правилами RULES производится по одинаковым организациям.</p></div>
+                <div class="card">
+                    <h2>1. Выбор расчетов</h2>
+                    <div class="form-grid">
+                        <label>Загрузка данных <select id="cluster-view-batch"></select></label>
+                        <label>Обученная модель K-means <select id="cluster-view-run"></select></label>
+                        <label>Сравнение с RULES <select id="cluster-view-rules"></select></label>
+                    </div>
+                    <button type="button" class="primary-button" id="cluster-view-show">Показать кластеры</button>
+                    <p id="cluster-view-status" class="muted"></p>
+                </div>
+                <div id="cluster-view-output" hidden>
+                    <div class="card"><h2>2. Состав и характеристики кластеров</h2>
+                        <p id="cluster-view-description" class="muted"></p>
+                        <div id="cluster-view-kpis" class="cluster-kpis"></div>
+                        <div class="cluster-visual-grid">
+                            <div class="cluster-visual-card">
+                                <h3>Распределение организаций по кластерам</h3>
+                                <svg id="cluster-view-bars-chart" class="cluster-chart" viewBox="0 0 640 260" role="img" aria-label="Распределение организаций по кластерам"></svg>
+                            </div>
+                            <div class="cluster-visual-card">
+                                <h3>Диапазоны численности по кластерам</h3>
+                                <svg id="cluster-view-range-chart" class="cluster-chart" viewBox="0 0 640 260" role="img" aria-label="Диапазоны численности по кластерам"></svg>
+                            </div>
+                        </div>
+                        <div class="table-wrap"><table><thead><tr><th>Кластер</th><th>Организаций</th><th>Доля</th><th>Центр, чел.</th><th>Минимум</th><th>Медиана</th><th>Максимум</th><th>Частый класс ОКВЭД</th></tr></thead>
+                            <tbody id="cluster-view-summary"></tbody></table></div>
+                    </div>
+                    <div class="card"><h2>3. Примеры организаций по численности</h2>
+                        <p class="muted">Точки распределены по численности в логарифмическом масштабе. Показана ограниченная выборка, а не все работодатели.</p>
+                        <div id="cluster-view-dots" class="cluster-dots" role="img" aria-label="Примеры численности в кластерах"></div>
+                        <div class="cluster-dots-axis"><span>1 сотрудник</span><span>Больше сотрудников →</span></div>
+                    </div>
+                    <div class="card"><h2>4. Сравнение с RULES</h2><p id="cluster-view-rules-note" class="muted"></p>
+                        <div id="cluster-view-heatmap" class="cluster-heatmap" hidden></div>
+                        <div class="table-wrap"><table><thead id="cluster-view-matrix-head"></thead><tbody id="cluster-view-matrix-body"></tbody></table></div>
+                        <p class="muted">K-means изучает данные без целевых меток. Совпадение или различие с RULES не означает правильность одной из схем.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- V20. Read-only official source catalog and cross-snapshot audit -->
+            <section id="page-history-audit" class="page">
+                <div class="page-heading">
+                    <h1>Источники и история работодателей</h1>
+                    <p>Проверка доступных государственных источников и сопоставление датированных загрузок. Данные не изменяются, будущие значения не прогнозируются.</p>
+                </div>
+                <div class="card">
+                    <h2>1. Каталог источников</h2>
+                    <p class="muted">Список содержит официальные источники для возможного подключения. Наличие сайта не означает, что интеграция уже реализована или все сведения доступны автоматически.</p>
+                    <div id="history-source-list"></div>
+                    <p id="history-sources-status" class="muted"></p>
+                </div>
+                <div class="card">
+                    <h2>2. Сопоставление двух загрузок</h2>
+                    <p class="muted">Выбираются два завершенных среза с разными датами. Сравнение выполняется по ИНН. Для изменения численности нужны разные отчетные годы, а не просто разные даты публикации.</p>
+                    <div class="form-grid">
+                        <label>Ранний срез <select id="history-earlier"></select></label>
+                        <label>Поздний срез <select id="history-later"></select></label>
+                    </div>
+                    <button type="button" class="primary-button" id="history-compare">Проверить историю</button>
+                    <p id="history-status" class="muted" role="status"></p>
+                    <div id="history-results" hidden>
+                        <div id="history-metrics" class="history-metrics"></div>
+                        <p id="history-note" class="muted"></p>
+                        <h3>Переходы между сегментами по разным отчетным годам</h3>
+                        <p class="muted">Считаются только сопоставимые записи с опубликованной численностью за более поздний отчетный год. Это наблюдаемые изменения, не прогноз.</p>
+                        <div class="table-wrap"><table><thead id="history-transition-head"></thead><tbody id="history-transition-body"></tbody></table></div>
+                        <h3>Примеры сопоставленных организаций</h3>
+                        <div class="table-wrap"><table><thead><tr><th>ИНН</th><th>Организация</th><th>Ранний год</th><th>Поздний год</th><th>Было сотрудников</th><th>Стало сотрудников</th><th>Сегменты</th></tr></thead><tbody id="history-examples"></tbody></table></div>
+                    </div>
+                </div>
+                <div class="card" id="employer-timeline-section">
+                    <h2>История конкретного работодателя</h2>
+                    <p class="muted">Введите ИНН юридического лица. Система сопоставит завершенные загрузки, объединит повторные публикации одного отчетного года и покажет только наблюдаемые изменения.</p>
+                    <div class="form-grid">
+                        <label>ИНН юридического лица <input id="timeline-inn" type="text" maxlength="10" inputmode="numeric" placeholder="10 цифр"></label>
+                    </div>
+                    <button id="timeline-check" type="button" class="primary-button">Показать историю</button>
+                    <p id="timeline-status" class="muted" role="status"></p>
+                    <div id="timeline-result" hidden>
+                        <h3 id="timeline-name"></h3>
+                        <div id="timeline-metrics" class="history-metrics"></div>
+                        <h3>Отчетные годы и повторные публикации</h3>
+                        <div class="table-wrap"><table><thead><tr><th>Год</th><th>Численность</th><th>Сегмент</th><th>Публикаций</th><th>Статус</th></tr></thead><tbody id="timeline-years"></tbody></table></div>
+                        <h3>Наблюдаемые изменения</h3>
+                        <div class="table-wrap"><table><thead><tr><th>Период</th><th>Было</th><th>Стало</th><th>Изменение</th><th>Сегменты</th><th>Примечание</th></tr></thead><tbody id="timeline-transitions"></tbody></table></div>
+                        <details><summary>Все исходные срезы</summary><div class="table-wrap"><table><thead><tr><th>Загрузка</th><th>Дата среза</th><th>Отчетный год</th><th>Численность</th><th>Сегмент</th></tr></thead><tbody id="timeline-snapshots"></tbody></table></div></details>
+                        <p id="timeline-note" class="muted"></p>
+                    </div>
+                </div>
+                <div class="card" id="fns-research-workspace">
+                    <h2>Многолетняя история ФНС</h2>
+                    <p class="muted">Статус исторической панели и ретроспективного эксперимента. Получение ZIP выполняется отдельным локальным скриптом, без записи в базу по умолчанию.</p>
+                    <button type="button" class="secondary-button" id="fns-research-refresh">Показать результаты истории</button>
+                    <p id="fns-research-status" class="muted" role="status"></p>
+                    <div id="fns-research-results" hidden>
+                        <div class="history-metrics" id="fns-research-kpis"></div>
+                        <div class="bank-demo-chart" id="fns-research-years" aria-label="Количество организаций по отчетным годам"></div>
+                        <p id="fns-research-note" class="muted"></p>
+                        <div id="fns-research-models" class="bank-demo-chart"></div>
+                    </div>
+                </div>
+                <div class="card data03-panel" data-scenario="TRANSITIONS"><h2>Переходы по годовым срезам DATA-03</h2><p class="muted">Обучение 2023→2024, проверка 2024→2025.</p><label>ИНН для прогноза (необязательно)<input class="data03-inn" maxlength="10" inputmode="numeric" placeholder="9908000019"></label><button type="button" class="primary-button data03-run">Обучить и сравнить модели</button><div class="data03-output" role="status" aria-live="polite"></div></div><div class="card" id="forecast-v42-transitions">
+                    <h2>Готовность официальной истории к прогнозированию</h2>
+                    <p class="muted">Проверяем, можно ли обучить модель на изменениях численности за разные годы. При нехватке истории покажем, какие данные необходимо собрать.</p>
+                    <button type="button" class="primary-button" id="forecast-v42-transitions-check">Проверить историю для прогноза</button>
+                    <p id="forecast-v42-transitions-status" class="muted" role="status"></p>
+                    <div id="forecast-v42-transitions-result" hidden>
+                        <div class="history-metrics" id="forecast-v42-transitions-metrics"></div>
+                        <div class="forecast-advice" id="forecast-v42-transitions-advice" role="status"></div>
+                        <details class="forecast-diagnostics"><summary>Технические ограничения и критерии обучения</summary><div id="forecast-v42-transitions-reasons" class="muted"></div></details>
+                        <button type="button" id="forecast-v42-transitions-run" class="secondary-button" disabled>Сравнить модели на временном разделении</button>
+                        <div id="forecast-v42-transitions-scores" class="muted"></div>
+                    </div>
+                </div>
+                <div class="card" id="forecast-v42-payroll">
+                    <h2>Готовность подтвержденных банковских исходов</h2>
+                    <p class="muted">Проверяем историю реальных подключений и отказов. Учебные CRM-записи не участвуют в обучении.</p>
+                    <button type="button" class="primary-button" id="forecast-v42-payroll-check">Проверить готовность исходов</button>
+                    <p id="forecast-v42-payroll-status" class="muted" role="status"></p>
+                    <div id="forecast-v42-payroll-result" hidden>
+                        <div class="history-metrics" id="forecast-v42-payroll-metrics"></div>
+                        <div class="forecast-advice" id="forecast-v42-payroll-advice" role="status"></div>
+                        <details class="forecast-diagnostics"><summary>Технические ограничения и критерии обучения</summary><div id="forecast-v42-payroll-reasons" class="muted"></div></details>
+                        <button type="button" id="forecast-v42-payroll-run" class="secondary-button" disabled>Сравнить прогнозные модели</button>
+                        <div id="forecast-v42-payroll-scores" class="muted"></div>
+                    </div>
+                    <details class="synthetic-lab rc3-hidden-legacy">
+                        <summary>Учебное сравнение моделей B2B и зарплатных проектов</summary>
+                        <p class="muted">Это отдельный демонстрационный режим на сгенерированных записях. Он не обращается к реальной CRM, не сохраняет сделки и не показывает вероятность банковского подключения настоящей организации.</p>
+                        <div class="synthetic-actions">
+                            <button type="button" class="secondary-button" id="bank-demo-payroll-run">Учебная модель зарплатных проектов</button>
+                            <button type="button" class="secondary-button" id="bank-demo-b2b-run">Учебная модель B2B</button>
+                        </div>
+                        <p id="bank-demo-status" class="muted" role="status"></p>
+                        <div id="bank-demo-result" hidden>
+                            <div id="bank-demo-metrics" class="history-metrics"></div>
+                            <div id="bank-demo-chart" class="bank-demo-chart" aria-label="Сравнение учебных моделей"></div>
+                            <p id="bank-demo-limitations" class="muted"></p>
+                        </div>
+                    </details>
+                </div>
+                <div class="card" id="enrichment-section">
+                    <h2>3. Импорт дополнительных сведений о работодателях</h2>
+                    <p class="muted">Проверка и сохранение отдельной CSV-выгрузки. Дата регистрации и годовой доход хранятся отдельно. После проверки покрытия доступно сравнение моделей с расширенными признаками. Название источника указывается пользователем и не подтверждает подлинность документа.</p>
+                    <form id="enrichment-form">
+                        <div class="form-grid">
+                            <label>Загрузка работодателей <select id="enrichment-batch" required></select></label>
+                            <label>Тип источника <select id="enrichment-source" required>
+                                <option value="EGRUL">ЕГРЮЛ, выписка / файл</option>
+                                <option value="GIR_BO">ГИР БО, отчетность / файл</option>
+                                <option value="OTHER_DOCUMENTED">Другой документированный источник</option>
+                            </select></label>
+                            <label>Название документа или публикации <input id="enrichment-title" type="text" maxlength="160" placeholder="Например, отчетность за 2025 год" required></label>
+                            <label>Дата документа <input id="enrichment-date" type="date" required></label>
+                            <label>CSV UTF-8, до 2 МБ <input id="enrichment-file" type="file" accept=".csv,text/csv" required></label>
+                        </div>
+                        <p class="muted">Заголовки CSV: inn, registration_date, annual_income, income_year. Обязателен inn. Дата регистрации в формате ГГГГ-ММ-ДД, доход числом с точкой, год дохода указывается вместе с суммой. Максимум 5000 строк.</p>
+                        <button class="secondary-button" id="enrichment-preview" type="button">Проверить файл и совпадения</button>
+                        <button class="primary-button" id="enrichment-commit" type="button" disabled>Подтвердить сохранение</button>
+                    </form>
+                    <p id="enrichment-status" class="muted" role="status"></p>
+                    <div id="enrichment-preview-results" class="result-note" hidden></div>
+                    <h3>Ранее сохраненные внешние сведения</h3>
+                    <button class="secondary-button" id="enrichment-refresh" type="button">Обновить историю</button>
+                    <div class="table-wrap"><table><thead><tr><th>№</th><th>Источник</th><th>Дата</th><th>Совпало</th><th>Не найдено</th><th>Действие</th></tr></thead><tbody id="enrichment-history"></tbody></table></div>
+                    <p class="muted">Таблица сохраненных внешних сведений не является источником подтвержденной фактической численности и не создает метки банковских исходов.</p>
+                </div>
+                <div class="card" id="enrichment-ml-section">
+                    <h2>4. Проверка расширенных признаков для ML</h2>
+                    <p class="muted">Сравнение моделей по региону, ОКВЭД и названию с вариантом, дополнительно учитывающим дату регистрации и опубликованный доход. Только документированные данные, доступные на дату среза. Этот эксперимент не заменяет независимую проверку.</p>
+                    <div class="form-grid"><label>Загрузка работодателей <select id="enrichment-ml-batch"></select></label></div>
+                    <button type="button" class="secondary-button" id="enrichment-ml-audit">Оценить готовность данных</button>
+                    <button type="button" class="primary-button" id="enrichment-ml-compare" disabled>Сравнить модели</button>
+                    <p class="muted" id="enrichment-ml-status" role="status"></p>
+                    <div id="enrichment-ml-output" hidden>
+                        <div id="enrichment-ml-metrics" class="dq-kpis"></div>
+                        <p class="muted" id="enrichment-ml-warning"></p>
+                        <div id="enrichment-ml-results" hidden>
+                            <div class="table-wrap"><table><thead><tr><th>Вариант</th><th>Macro F1, CV</th><th>Разброс</th><th>Balanced accuracy</th><th>Recall S2</th><th>Recall S3</th></tr></thead><tbody id="enrichment-ml-table"></tbody></table></div>
+                            <p class="muted" id="enrichment-ml-note"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="business-outcomes-section">
+                    <h2>5. Журнал банковских обращений</h2><label>Режим работы <select id="rc3-crm-mode"><option value="control">Изолированная контрольная работа</option><option value="actual">Документированные банковские обращения и импортированные пакеты</option></select></label><p class="rc3-source">Контрольный режим хранит записи отдельно от банковских исходов; они никогда не участвуют в обучении.</p>
+                    <p class="muted">В документированном режиме вводите только реальные обращения. В контрольном режиме можно проверить рабочий цикл отдельно от банковской истории. Не добавляйте персональные данные клиентов.</p>
+                    <div class="form-grid">
+                        <label>Загрузка работодателей <select id="outcome-batch"></select></label>
+                        <label>ИНН работодателя <input id="outcome-inn" inputmode="numeric" maxlength="10" placeholder="10 цифр" list="rc3-crm-inns"><datalist id="rc3-crm-inns"></datalist></label>
+                        <label>Направление <select id="outcome-scenario"><option value="B2B">B2B-предложение</option><option value="PAYROLL">Зарплатный проект</option></select></label>
+                        <label>Дата обращения <input id="outcome-contact-date" type="date"></label>
+                        <label>Результат <select id="outcome-status"><option value="CONTACTED">Ожидается решение</option><option value="WON">Подтвержденное подключение / успех</option><option value="LOST">Подтвержденный отказ / неуспех</option></select></label>
+                        <label>Дата результата <input id="outcome-result-date" type="date" disabled></label>
+                        <label>Документ-основание (без персональных данных) <input id="outcome-document" maxlength="200" placeholder="Номер внутренней учетной записи"></label>
+                    </div>
+                    <button type="button" id="outcome-save" class="primary-button">Сохранить контрольное обращение</button>
+                    <button type="button" id="outcome-refresh" class="secondary-button">Показать журнал</button>
+                    <h3>Завершить ранее зарегистрированное обращение</h3>
+                    <p class="muted">Для статуса «Ожидается решение» можно один раз указать подтвержденный исход. Первоначальный документ обращения сохраняется.</p>
+                    <div class="form-grid">
+                        <label>Номер обращения <input id="outcome-finish-id" type="number" min="1" step="1" placeholder="№ из журнала"></label>
+                        <label>Исход <select id="outcome-finish-status"><option value="WON">Успех</option><option value="LOST">Отказ</option></select></label>
+                        <label>Дата исхода <input id="outcome-finish-date" type="date"></label>
+                        <label>Документ-основание исхода <input id="outcome-finish-document" maxlength="200" placeholder="Номер подтверждающей записи"></label>
+                    </div>
+                    <button type="button" id="outcome-finish" class="secondary-button">Зафиксировать итог</button>
+                    <p id="outcome-status-text" class="muted" role="status"></p>
+                    <div id="outcome-report" hidden>
+                        <p id="outcome-metrics" class="muted"></p>
+                        <div class="table-wrap"><table><thead><tr><th>№</th><th>ИНН</th><th>Направление</th><th>Обращение</th><th>Результат</th><th>Дата результата</th><th>Дата среза допустима</th><th>Происхождение</th><th>Документ</th></tr></thead><tbody id="outcome-rows"></tbody></table></div>
+                        <p id="outcome-note" class="muted"></p>
+                    </div>
+                </div>
+                <div class="card" id="outcome-readiness-section">
+                    <h2>6. Готовность исходов к обучению</h2>
+                    <p class="muted">Проверка действительных меток B2B и зарплатных проектов. Обучение модели не выполняется. Оцениваются полнота исходов, повторные работодатели и временной охват.</p>
+                    <label>Загрузка работодателей <select id="outcome-readiness-batch"></select></label>
+                    <button type="button" id="outcome-readiness-check" class="secondary-button">Проверить готовность меток</button>
+                    <p id="outcome-readiness-status" class="muted" role="status"></p>
+                    <div id="outcome-readiness-result" hidden>
+                        <div class="table-wrap"><table><thead><tr><th>Направление</th><th>Обращения</th><th>Ожидают</th><th>Успехи</th><th>Отказы</th><th>Независимые метки</th><th>Разные месяцы</th><th>Порог</th></tr></thead><tbody id="outcome-readiness-rows"></tbody></table></div>
+                        <div id="outcome-readiness-explanations" class="muted"></div>
+                        <p class="muted" id="outcome-readiness-note"></p>
+                    </div>
+                </div>
+                <div class="card" id="outcome-temporal-section">
+                    <h2>7. Проверка временного разделения B2B-данных</h2>
+                    <p class="muted">Предварительная проверка возможности отложить последний месяц обращений для тестирования. Без обучения и без изменения данных.</p>
+                    <label>Загрузка работодателей <select id="outcome-temporal-batch"></select></label>
+                    <button type="button" id="outcome-temporal-check" class="secondary-button">Проверить временное разделение</button>
+                    <p class="muted" role="status" id="outcome-temporal-status"></p>
+                    <div id="outcome-temporal-result" hidden>
+                        <div class="table-wrap"><table><thead><tr><th>Направление</th><th>Пригодных организаций</th><th>Периодов</th><th>Месяц проверки</th><th>Обучение (успех / отказ)</th><th>Проверка (успех / отказ)</th><th>Порог</th></tr></thead><tbody id="outcome-temporal-rows"></tbody></table></div>
+                        <div id="outcome-temporal-details" class="muted"></div>
+                        <p class="muted" id="outcome-temporal-note"></p>
+                    </div>
+                </div>
+                <div class="card" id="outcome-dataset-section">
+                    <h2>8. Подготовка выборок для банковских прогнозов</h2>
+                    <p class="muted">Черновая выборка из подтвержденных исходов. Повторы по ИНН исключаются, данные ФНС не изменяются, обучение не запускается.</p>
+                    <label>Загрузка работодателей <select id="outcome-dataset-batch"></select></label>
+                    <button type="button" id="outcome-dataset-check" class="secondary-button">Проверить подготовку выборки</button>
+                    <p id="outcome-dataset-status" class="muted" role="status"></p>
+                    <div id="outcome-dataset-result" hidden>
+                        <div class="table-wrap"><table><thead><tr><th>Направление</th><th>Пригодных ИНН</th><th>Обучение</th><th>Проверка</th><th>Проверочный месяц</th><th>Пороги</th></tr></thead><tbody id="outcome-dataset-rows"></tbody></table></div>
+                        <div id="outcome-dataset-details" class="muted"></div>
+                        <p id="outcome-dataset-note" class="muted"></p>
+                    </div>
+                </div>
+                <div class="card" id="outcome-csv-section">
+                    <h2>9. Пакетный импорт истории обращений</h2>
+                    <p class="muted">Для реальных обращений и учебных проверок предусмотрены разные режимы. Контрольные обращения исключаются из проверок готовности моделей на реальных исходах. Для DATA-03 предусмотрен отдельный эксперимент.</p>
+                    <div class="form-grid">
+                        <label>Загрузка работодателей <select id="outcome-csv-batch"></select></label>
+                        <label>CSV UTF-8, разделитель ;, до 2 МБ <input type="file" id="outcome-csv-file" accept=".csv,text/csv"></label>
+                    </div>
+                    <p class="muted">Колонки: inn;scenario;contact_date;status;result_date;document_ref. Значения scenario: B2B или PAYROLL; status: CONTACTED, WON, LOST. Пустая дата результата допустима только для CONTACTED.</p>
+                    <button type="button" id="outcome-csv-preview" class="secondary-button">Проверить файл и совпадения</button>
+                    <fieldset class="form-grid" id="outcome-csv-mode">
+                        <legend>Режим сохранения</legend>
+                        <label><input type="radio" name="outcome-csv-kind" id="outcome-csv-kind-demo" value="demo" checked> Контрольный импорт. Записи доступны для отдельных экспериментов DATA-03, исключены из обучения на подтвержденных исходах.</label>
+                        <label><input type="radio" name="outcome-csv-kind" id="outcome-csv-kind-real" value="real"> Реальные документированные обращения.</label>
+                    </fieldset>
+                    <label><input type="checkbox" id="outcome-csv-confirm"> Подтверждаю выбранный режим и происхождение файла. Реальные исходы не должны быть учебными.</label>
+                    <button type="button" id="outcome-csv-commit" disabled>Подтвердить импорт</button>
+                    <p class="muted" id="outcome-csv-status" role="status"></p>
+                    <div id="outcome-csv-summary" class="muted" hidden></div>
+                    <h3>Журнал импортированных пакетов</h3>
+                    <p class="muted">Храним контрольную сумму SHA-256 и число записей без копирования исходного CSV. Ручные обращения не входят в реестр пакетов.</p>
+                    <button type="button" id="outcome-csv-audit-refresh" class="secondary-button">Обновить журнал импорта</button>
+                    <p id="outcome-csv-audit-status" class="muted" role="status"></p>
+                    <div class="table-wrap"><table><thead><tr><th>№</th><th>Дата</th><th>Строк</th><th>B2B</th><th>Зарплатные</th><th>Связано</th><th>Режим</th><th>Просмотр документов</th><th>Кто проверил</th><th>Контрольная сумма</th></tr></thead><tbody id="outcome-csv-audit-rows"></tbody></table></div>
+                    <h3>Проверка происхождения пакета</h3>
+                    <p class="muted">Решение фиксирует ручной просмотр документов. Даже отметка «Просмотрены» не подтверждает подлинность автоматически. Повторно изменить решение нельзя.</p>
+                    <div class="form-grid">
+                        <label>Номер импорта <input id="outcome-source-review-id" type="number" min="1" step="1" placeholder="Например, 2"></label>
+                        <label>Результат просмотра <select id="outcome-source-review-decision"><option value="REVIEWED">Документы просмотрены оператором</option><option value="REJECTED">Отклонен</option></select></label>
+                        <label>Основание решения, без персональных данных <input id="outcome-source-review-ref" maxlength="200" placeholder="Номер внутренней записи проверки"></label>
+                    </div>
+                    <button type="button" id="outcome-source-review-save" class="secondary-button">Зафиксировать результат просмотра</button>
+                    <p id="outcome-source-review-status" class="muted" role="status"></p>
+                </div>
+                <div class="card" id="outcome-feature-timing-section">
+                    <h2>10. Доступность признаков на дату обращения</h2>
+                    <p class="muted">Диагностика дат и полноты региона и ОКВЭД. Дата среза не подтверждает момент публикации конкретного признака.</p>
+                    <label>Загрузка работодателей <select id="outcome-feature-timing-batch"></select></label>
+                    <button type="button" class="secondary-button" id="outcome-feature-timing-check">Проверить признаки</button>
+                    <p class="muted" role="status" id="outcome-feature-timing-status"></p>
+                    <div id="outcome-feature-timing-result" hidden>
+                        <div class="table-wrap"><table><thead><tr><th>Направление</th><th>Обращений</th><th>Срез не позже контакта</th><th>Регион есть</th><th>ОКВЭД есть</th><th>Публикация подтверждена</th></tr></thead><tbody id="outcome-feature-timing-rows"></tbody></table></div>
+                        <div id="outcome-feature-timing-issues" class="muted"></div>
+                        <p class="muted" id="outcome-feature-timing-note"></p>
+                    </div>
+                </div>
+                <div class="card" id="operator-audit-v39-section">
+                    <h2>11. Журнал действий пользователей</h2>
+                    <p class="muted">Только администратор. Фиксируются операции изменения данных при включенной авторизации и ACTION_AUDIT_ENABLED=true. Пароли, содержимое документов и CSV не записываются.</p>
+                    <button type="button" class="secondary-button" id="operator-audit-v39-refresh">Показать последние действия</button>
+                    <p class="muted" role="status" id="operator-audit-v39-status"></p>
+                    <div class="table-wrap"><table><thead><tr><th>№</th><th>Время</th><th>Учетная запись</th><th>Роль</th><th>Метод</th><th>Операция</th><th>Состояние</th><th>HTTP</th></tr></thead><tbody id="operator-audit-v39-rows"></tbody></table></div>
+                    <p class="muted">Состояние STARTED означает, что результат операции не подтвержден. Журнал не гарантирует личность физического оператора.</p>
+                </div>
+            </section>
+
+            <!-- V21. Isolation Forest, read-only screening -->
+            <section id="page-anomalies" class="page">
+                <div class="page-heading">
+                    <h1>Нетипичные работодатели</h1>
+                    <p>Isolation Forest выделяет необычные значения известной численности. Это исследовательская проверка, не оценка надежности организации.</p>
+                </div>
+                <div class="card">
+                    <h2>1. Выбор загрузки</h2>
+                    <div class="form-grid"><label>Загрузка данных <select id="anomaly-batch"></select></label></div>
+                    <button id="anomaly-run" type="button" class="primary-button">Найти нетипичные организации</button>
+                    <p id="anomaly-status" role="status" class="muted"></p>
+                </div>
+                <div id="anomaly-results" hidden>
+                    <div class="card">
+                        <h2>2. Результаты поиска</h2>
+                        <div id="anomaly-kpis" class="anomaly-kpis"></div>
+                        <p id="anomaly-note" class="muted"></p>
+                        <div class="table-wrap"><table><thead><tr>
+                            <th>№</th><th>ИНН</th><th>Наименование</th><th>Численность</th>
+                            <th>Регион</th><th>ОКВЭД</th><th>Оценка необычности</th><th>Описание</th>
+                        </tr></thead><tbody id="anomaly-table"></tbody></table></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- V22. Diagnostic monitoring of stored models -->
+            <section id="page-quality-monitor" class="page">
+                <div class="page-heading">
+                    <h1>Мониторинг качества моделей</h1>
+                    <p>Повторное применение сохраненной модели к выбранной загрузке и проверка результатов по известной численности. Оценка диагностическая, не независимое тестирование.</p>
+                </div>
+                <div class="card">
+                    <h2>1. Выбор модели и загрузки</h2>
+                    <div class="form-grid">
+                        <label>Сохраненный классификатор <select id="quality-model"></select></label>
+                        <label>Загрузка для проверки <select id="quality-batch"></select></label>
+                    </div>
+                    <button id="quality-run" type="button" class="primary-button">Проверить прогнозы</button>
+                    <p id="quality-status" role="status" class="muted"></p>
+                </div>
+                <div id="quality-results" hidden>
+                    <div class="card">
+                        <h2>2. Результат диагностики</h2>
+                        <div id="quality-kpis" class="history-metrics"></div>
+                        <p id="quality-source" class="muted"></p>
+                        <h3>Матрица ошибок по известной положительной численности</h3>
+                        <div class="table-wrap"><table><thead><tr><th>Факт / прогноз</th><th>S1</th><th>S2</th><th>S3</th></tr></thead>
+                            <tbody id="quality-matrix"></tbody></table></div>
+                        <h3>Полнота распознавания классов</h3>
+                        <div class="table-wrap"><table><thead><tr><th>Класс</th><th>Recall</th><th>Фактических организаций</th><th>Прогнозов среди организаций с известной численностью</th></tr></thead>
+                            <tbody id="quality-classes"></tbody></table></div>
+                        <h3>Ограничения достоверности</h3>
+                        <div id="quality-warnings" class="result-note"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- V23. Read-only K-means and Ward research comparison -->
+            <section id="page-clustering-comparison" class="page">
+                <div class="page-heading">
+                    <h1>Сравнение методов кластеризации</h1>
+                    <p>K-means и агломеративная кластеризация Ward на одинаковых работодателях с известной положительной численностью. Этот расчет не прогнозирует численность.</p>
+                </div>
+                <div class="card">
+                    <h2>1. Выбор сохраненного расчета K-means</h2>
+                    <div class="form-grid">
+                        <label>Загрузка данных <select id="cc-batch"></select></label>
+                        <label>Расчет K-means <select id="cc-run"></select></label>
+                    </div>
+                    <button id="cc-execute" class="primary-button" type="button">Сравнить алгоритмы</button>
+                    <p id="cc-status" role="status" class="muted"></p>
+                </div>
+                <div id="cc-output" hidden>
+                    <div class="card">
+                        <h2>2. Оценка качества группировки</h2>
+                        <p id="cc-intro" class="muted"></p>
+                        <div id="cc-kpis" class="cc-kpis"></div>
+                        <p class="muted">Silhouette вычисляется по текущим данным и показывает компактность и разделимость групп. Более высокий показатель не означает большую бизнес-полезность.</p>
+                    </div>
+                    <div class="card">
+                        <h2>3. Состав кластеров</h2>
+                        <div id="cc-profiles" class="cc-profiles"></div>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Метод</th><th>Кластер</th><th>Организаций</th><th>Доля</th><th>Минимум</th><th>Медиана</th><th>Максимум</th></tr></thead>
+                            <tbody id="cc-profiles-table"></tbody></table></div>
+                    </div>
+                    <div class="card">
+                        <h2>4. Насколько совпадают разбиения</h2>
+                        <p id="cc-ari" class="muted"></p>
+                        <div id="cc-heatmap" class="cc-heatmap"></div>
+                        <div class="table-wrap"><table><thead id="cc-cross-head"></thead><tbody id="cc-cross-body"></tbody></table></div>
+                        <div id="cc-notes" class="result-note"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- V25. Quality diagnostics without modifying imported observations -->
+            <section id="page-data-quality" class="page">
+                <div class="page-heading"><h1>Качество исходных данных</h1>
+                    <p>Проверка полноты и согласованности сведений перед сегментацией и обучением. Отчет не исправляет сведения ФНС и не оценивает надежность организаций.</p></div>
+                <div class="card"><h2>1. Выбор загрузки</h2>
+                    <div class="form-grid"><label>Загрузка данных <select id="dq-batch"></select></label></div>
+                    <button id="dq-run" class="primary-button" type="button">Проверить качество данных</button>
+                    <p id="dq-status" class="muted" role="status"></p>
+                </div>
+                <div id="dq-results" hidden>
+                    <div class="card"><h2>2. Полнота данных</h2>
+                        <p id="dq-summary" class="muted"></p>
+                        <div id="dq-kpis" class="dq-kpis"></div>
+                        <div id="dq-coverage" class="dq-coverage"></div>
+                    </div>
+                    <div class="card"><h2>3. Подготовленность к ML</h2>
+                        <div class="table-wrap"><table><thead><tr><th>Класс</th><th>Организаций</th></tr></thead><tbody id="dq-classes"></tbody></table></div>
+                        <div id="dq-warnings" class="result-note"></div>
+                    </div>
+                    <div class="card"><h2>4. Проверка значений</h2>
+                        <p id="dq-note" class="muted"></p>
+                        <div class="table-wrap"><table><thead><tr><th>Причина</th><th>Число замечаний</th></tr></thead><tbody id="dq-issues"></tbody></table></div>
+                        <h3>Примеры записей для просмотра</h3>
+                        <div class="table-wrap"><table><thead><tr><th>ИНН</th><th>Название</th><th>Замечание</th></tr></thead><tbody id="dq-examples"></tbody></table></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- V16. Отдельный пользовательский сценарий применения обученной модели -->
+            <section id="page-ml-showcase" class="page">
+                <div class="page-heading">
+                    <h1>Интеллектуальный прогноз</h1>
+                    <p>Применение уже обученного машинного обучения к конкретному работодателю. Повторное обучение не требуется.</p>
+                </div>
+                <div class="card">
+                    <h2>1. Выбор источника и моделей</h2>
+                    <button type="button" class="secondary-button" id="showcase-refresh">Обновить список моделей</button>
+                    <div class="form-grid">
+                        <label>Загрузка данных
+                            <select id="showcase-batch"></select>
+                        </label>
+                        <label>Основная обученная модель
+                            <select id="showcase-model"></select>
+                        </label>
+                        <label>Вторая модель для сравнения
+                            <select id="showcase-compare"></select>
+                        </label>
+                    </div>
+                    <p id="showcase-model-note" class="muted">Здесь отображаются сохраненные классификаторы выбранной загрузки. Эксперименты устойчивости не используются для прогноза.</p>
+                </div>
+                <div class="card">
+                    <h2>2. Выбор работодателя</h2>
+                    <div class="toolbar">
+                        <label>Способ ввода
+                            <select id="showcase-mode">
+                                <option value="missing">Организация без сведений о численности</option>
+                                <option value="inn">Поиск по ИНН</option>
+                                <option value="manual">Ручной ввод</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="showcase-missing-wrap">
+                        <label>Примеры организаций с отсутствующей численностью
+                            <select id="showcase-missing"></select>
+                        </label>
+                        <p class="muted">Организации берутся из выбранной загрузки. Прогноз не заполняет и не изменяет данные ФНС.</p>
+                    </div>
+                    <div id="showcase-inn-wrap" hidden>
+                        <label>ИНН юридического лица (10 цифр)
+                            <input id="showcase-inn" inputmode="numeric" maxlength="10" placeholder="ИНН из выбранной загрузки">
+                        </label>
+                    </div>
+                    <div id="showcase-manual-wrap" hidden>
+                        <div class="form-grid">
+                            <label>Регион <input id="showcase-region" maxlength="10" value="02"></label>
+                            <label>ОКВЭД <input id="showcase-okved" maxlength="20" value="56.10"></label>
+                            <label>Название организации <input id="showcase-name" maxlength="500" placeholder="Введите наименование"></label>
+                        </div>
+                    </div>
+                    <button type="button" class="primary-button" id="showcase-predict">Рассчитать прогноз обученной моделью</button>
+                    <p class="muted" id="showcase-status"></p>
+                </div>
+                <div id="showcase-output" hidden>
+                    <div class="card">
+                        <h2>3. Результат машинного обучения</h2>
+                        <p id="showcase-employer" class="showcase-employer"></p>
+                        <p id="showcase-inputs" class="muted"></p>
+                        <div id="showcase-predictions" class="showcase-results"></div>
+                        <p id="showcase-agreement"></p>
+                        <p id="showcase-fact" class="muted"></p>
+                        <div id="showcase-journal-save-wrap" hidden>
+                            <button type="button" id="showcase-journal-save" class="secondary-button">Сохранить прогноз в журнал</button>
+                            <p id="showcase-journal-save-status" role="status" class="muted"></p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>Объяснение конкретного прогноза</h2>
+                        <p class="muted">Для логистической регрессии отображаются вклады в линейную оценку класса. Положительный вклад поддерживает выбранный класс относительно его базовой оценки, отрицательный уменьшает оценку. Это не причинная связь.</p>
+                        <div id="showcase-explanations" class="showcase-results"></div>
+                    </div>
+                    <div class="card">
+                        <h2>Похожие работодатели</h2>
+                        <p class="muted">Сходство по тексту названия, региону и ОКВЭД. Численность и категория МСП в расчете сходства не участвуют. Сходство не означает одинаковую численность или вероятность сделки.</p>
+                        <div id="showcase-neighbors"></div>
+                        <p id="showcase-neighbors-note" class="muted"></p>
+                    </div>
+                    <div class="card">
+                        <h2>Журнал прогнозов и последующая проверка</h2>
+                        <p class="muted">Сохраненные предсказания не изменяют сведения ФНС. Для проверки требуется новая публикация с более поздним отчетным годом численности.</p>
+                        <button type="button" id="showcase-journal-refresh" class="secondary-button">Обновить журнал</button>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>ID</th><th>ИНН</th><th>Организация</th><th>Предсказание</th><th>Модель</th><th>Срез</th><th>Создан</th></tr></thead>
+                            <tbody id="showcase-journal-table"></tbody>
+                        </table></div>
+                        <div class="form-grid">
+                            <label>Прогноз <select id="showcase-journal-entry"></select></label>
+                            <label>Поздняя загрузка <select id="showcase-journal-batch"></select></label>
+                        </div>
+                        <label class="rc3-source"><input type="checkbox" id="rc3-save-check"> Сохранить результат проверки в журнале (администратор)</label><button type="button" id="showcase-journal-check" class="secondary-button">Сравнить с опубликованным фактом</button><div id="rc3-check-history"></div>
+                        <p id="showcase-journal-result" class="muted" role="status"></p>
+                    </div>
+                    <div class="card">
+                        <h2>Как система получила результат</h2>
+                        <p>Признаки работодателя преобразуются тем же обученным конвейером, который был сохранен после эксперимента. Классификатор определяет предполагаемую группу S1, S2 или S3 по региону, ОКВЭД и названию организации.</p>
+                        <p>Численность сотрудников и категория МСП в прогноз не подаются. Они используются только при подготовке целевых меток для обучения и при независимом сравнении с уже известным фактом.</p>
+                        <p class="muted">Показатели качества взяты из сохраненного эксперимента. Из-за дисбаланса классов качество S2 и S3 ограничено. Предсказание не заменяет сведения ФНС, не отражает вероятность сделки и не записывается в базу как факт.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

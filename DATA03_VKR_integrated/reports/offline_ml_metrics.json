@@ -1,0 +1,127 @@
+{
+  "origin": "ALGORITHMICALLY_GENERATED_CASES",
+  "training_type": "actual sklearn fit and chronological holdout",
+  "feature_date": "2026-08-10",
+  "enrichment_date": "2026-07-15",
+  "test_month": "2026-11",
+  "models": {
+    "B2B": {
+      "train": 313,
+      "test": 148,
+      "train_label_counts": {
+        "WON": 156,
+        "LOST": 157
+      },
+      "test_label_counts": {
+        "LOST": 81,
+        "WON": 67
+      },
+      "algorithm_scores": [
+        {
+          "model": "DummyClassifier",
+          "macro_f1": 0.3537,
+          "balanced_accuracy": 0.5,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              81,
+              0
+            ],
+            [
+              67,
+              0
+            ]
+          ]
+        },
+        {
+          "model": "LogisticRegression",
+          "macro_f1": 0.5647,
+          "balanced_accuracy": 0.565,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              48,
+              33
+            ],
+            [
+              31,
+              36
+            ]
+          ]
+        },
+        {
+          "model": "RandomForest",
+          "macro_f1": 0.5269,
+          "balanced_accuracy": 0.5305,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              40,
+              41
+            ],
+            [
+              29,
+              38
+            ]
+          ]
+        }
+      ]
+    },
+    "PAYROLL": {
+      "train": 313,
+      "test": 148,
+      "train_label_counts": {
+        "WON": 171,
+        "LOST": 142
+      },
+      "test_label_counts": {
+        "WON": 73,
+        "LOST": 75
+      },
+      "algorithm_scores": [
+        {
+          "model": "DummyClassifier",
+          "macro_f1": 0.3303,
+          "balanced_accuracy": 0.5,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              0,
+              75
+            ],
+            [
+              0,
+              73
+            ]
+          ]
+        },
+        {
+          "model": "LogisticRegression",
+          "macro_f1": 0.5468,
+          "balanced_accuracy": 0.5469,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              43,
+              32
+            ],
+            [
+              35,
+              38
+            ]
+          ]
+        },
+        {
+          "model": "RandomForest",
+          "macro_f1": 0.5405,
+          "balanced_accuracy": 0.5405,
+          "confusion_matrix_labels_LOST_WON": [
+            [
+              41,
+              34
+            ],
+            [
+              34,
+              39
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

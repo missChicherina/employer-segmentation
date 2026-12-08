@@ -1,0 +1,8 @@
+/* V21. Isolated anomaly-screening styles; full redesign postponed. */
+.anomaly-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:18px 0;}
+.anomaly-kpi {border:1px solid #dce5ef;background:#fbfdff;padding:14px;border-radius:8px;}
+.anomaly-kpi strong {font-size:22px;display:block;color:#234d7c;}
+.anomaly-kpi span {font-size:12px;color:#526476;display:block;margin-top:6px;line-height:1.4;}
+#anomaly-results td {line-height:1.4;vertical-align:top;}
+#anomaly-results td:nth-child(3) {min-width:200px;}
+#anomaly-results td:last-child {min-width:270px;}

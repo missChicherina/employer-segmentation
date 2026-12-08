@@ -1,0 +1,9 @@
+
+/* V20 history/source cards. Small isolated CSS, no global redesign. */
+.history-source {border:1px solid #dce5ef;border-radius:8px;padding:13px 16px;margin:10px 0;background:#fbfdff;}
+.history-source a {color:#235889;font-weight:600;text-decoration:underline;}
+.history-source p {margin:5px 0;line-height:1.5;font-size:13px;overflow-wrap:anywhere;}
+.history-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0;}
+.history-metric {border:1px solid #dce5ef;border-radius:8px;padding:13px;background:#fbfdff;}
+.history-metric strong {display:block;font-size:23px;color:#234d7c;}
+.history-metric span {display:block;font-size:12px;color:#526476;margin-top:5px;}

@@ -1,0 +1,35 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Database backups
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+backups/
+
+# Local artifacts
+*.log
+logs/
+*.joblib
+*.pkl
+
+# IDE and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
